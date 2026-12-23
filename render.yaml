@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: drop-the-needle
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: HOST_PASSWORD
+        sync: false

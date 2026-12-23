@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drop the Needle — big screen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<style>
+body{display:flex;flex-direction:column;min-height:100vh}
+body>.wrap{width:100%}
+header.top{padding:14px clamp(16px,2.5vw,40px)}
+.screen{flex:1;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:clamp(16px,2vw,28px);padding-bottom:clamp(16px,2vw,28px);align-items:stretch}
+.stage{background:var(--deep);border-radius:30px;padding:clamp(20px,3vw,48px);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:clamp(12px,2vh,24px);overflow:hidden}
+.stage h2{font-size:clamp(28px,min(4vw,7vh),64px)}
+.stage .sub{font-size:clamp(17px,1.8vw,28px);color:var(--soft);max-width:28em}
+.stage .rec{width:min(34vh,320px)}
+.big{font-family:Bungee,sans-serif;font-size:clamp(64px,min(12vw,17vh),200px);letter-spacing:.08em;color:var(--yel);line-height:1}
+.joinrow{display:flex;gap:clamp(20px,3vw,48px);align-items:center;justify-content:center;flex-wrap:wrap}
+.qr{background:#fff;border-radius:18px;padding:12px;width:clamp(140px,min(18vw,30vh),280px);aspect-ratio:1}
+.qr svg{width:100%;height:100%;display:block}
+.url{font-weight:700;font-size:clamp(16px,1.6vw,24px);word-break:break-all}
+.chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:900px}
+.chips span{background:var(--deeper);border-radius:999px;padding:8px 16px;font-weight:700;font-size:clamp(15px,1.4vw,20px);display:inline-flex;align-items:center;gap:8px}
+.side{background:var(--deep);border-radius:30px;padding:clamp(16px,2vw,28px);display:flex;flex-direction:column;gap:10px}
+.side h3{font-size:clamp(20px,2vw,30px)}
+.side .tile{min-height:clamp(52px,6vh,72px);font-size:clamp(16px,1.5vw,22px)}
+.side .tile .pts{font-size:clamp(22px,2.4vw,36px)}
+.prog{height:12px;background:var(--deeper);border-radius:99px;overflow:hidden;width:min(520px,80%)}
+.prog i{display:block;height:100%;background:var(--pink);border-radius:99px;transition:width .4s}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:end;width:min(760px,100%)}
+.podium div{background:var(--deeper);border-radius:20px 20px 8px 8px;padding:16px 10px;display:grid;gap:6px;justify-items:center}
+.podium .n{font-family:Bungee,sans-serif;font-size:clamp(18px,2vw,30px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.podium .s{font-family:Bungee,sans-serif;font-size:clamp(28px,3.4vw,52px);color:var(--yel)}
+.podium .p1{min-height:260px;background:var(--pink);color:#2a0a1d}.podium .p1 .s{color:#2a0a1d}
+.podium .p2{min-height:200px}.podium .p3{min-height:160px}
+.out{font-size:clamp(15px,1.4vw,20px);color:var(--soft)}
+#entry{max-width:460px;margin:12vh auto;display:grid;gap:14px;text-align:center}
+#entry input{text-transform:uppercase;font-family:Bungee,sans-serif;letter-spacing:.14em;text-align:center;font-size:28px}
+#sound{position:fixed;right:16px;bottom:16px}
+.reveal{display:flex;gap:clamp(16px,3vw,40px);align-items:center;justify-content:center;flex-wrap:wrap;text-align:left}
+.art{width:clamp(160px,min(22vw,34vh),340px);aspect-ratio:1;border-radius:20px;box-shadow:0 20px 50px #0009;animation:pop .5s ease-out}
+.credit{position:fixed;left:16px;bottom:12px;font-size:13px;color:var(--soft)}
+@media(max-width:900px){.screen{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<header class="wrap top" style="max-width:none">
+  <span class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#0b1263"/><circle cx="20" cy="20" r="7" fill="#ff7ac0"/><circle cx="20" cy="20" r="1.6" fill="#0b1263"/></svg>Drop the Needle</span>
+  <span class="sp"></span>
+  <span class="chip hide" id="codeChip">Join with code <b id="codeVal"></b></span>
+</header>
+
+<form id="entry" class="wrap hide" autocomplete="off">
+  <h2>Big screen</h2>
+  <p class="small">Enter the game code from the host dashboard.</p>
+  <input id="eCode" maxlength="4" placeholder="ABCD" aria-label="Game code">
+  <button type="submit">Show game</button>
+  <p class="err" id="eErr" role="status"></p>
+</form>
+
+<main class="wrap screen hide" id="screen" style="max-width:none">
+  <section class="stage" id="stage" aria-live="polite"></section>
+  <aside class="side"><h3>Scoreboard</h3><div id="board" style="display:grid;gap:8px"></div></aside>
+</main>
+<button class="alt" id="sound">Sound effects off</button>
+<p class="credit" id="credit"></p>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/vendor/qrcode.js"></script>
+<script src="/common.js"></script>
+<script>
+{
+const { $, esc, sfx, record, nameOf, colorOf, ranked, COLORS, qrSvg, watchConnection } = DTN;
+const socket = io();
+watchConnection(socket);
+let code = (new URLSearchParams(location.search).get('code') || '').toUpperCase(), st = null, soundOn = false;
+
+$('#sound').onclick = () => { soundOn = !soundOn; if (soundOn) sfx.yes(); $('#sound').textContent = soundOn ? 'Sound effects on' : 'Sound effects off'; };
+
+function attach() {
+  socket.emit('screen:join', { code }, r => {
+    if (!r || r.error) { $('#entry').classList.remove('hide'); $('#screen').classList.add('hide'); $('#eErr').textContent = (r && r.error) || 'Could not open that game.'; return; }
+    $('#entry').classList.add('hide'); $('#screen').classList.remove('hide');
+    $('#codeChip').classList.remove('hide'); $('#codeVal').textContent = code;
+    history.replaceState(null, '', '/screen?code=' + code);
+  });
+}
+$('#entry').addEventListener('submit', e => { e.preventDefault(); code = $('#eCode').value.trim().toUpperCase(); if (/^[A-Z]{4}$/.test(code)) attach(); else $('#eErr').textContent = 'Codes are 4 letters.'; });
+socket.on('connect', () => { if (/^[A-Z]{4}$/.test(code)) attach(); else $('#entry').classList.remove('hide'); });
+socket.on('closed', () => { st = null; $('#screen').classList.add('hide'); $('#entry').classList.remove('hide'); $('#eErr').textContent = 'The host closed that game.'; });
+socket.on('fx', f => { if (!soundOn) return; if (f.kind === 'buzz') sfx.buzz(); if (f.kind === 'yes') sfx.yes(); if (f.kind === 'no') sfx.no(); });
+socket.on('state', s => { st = s; render(); $('#credit').textContent = 'Song previews from ' + (s.settings.sources === 'apple' ? 'Apple Music' : s.settings.sources === 'deezer' ? 'Deezer' : 'Apple Music and Deezer'); });
+
+function render() {
+  const cur = st.cur, nm = pid => esc(nameOf(st, pid));
+  const by = cur ? cur.owners.map(nm).join(' &amp; ') : '';
+  const joinUrl = location.origin + '/?code=' + st.code;
+  let h = '';
+  if (st.phase === 'lobby') {
+    h = `<h2>Grab your phone and join</h2>
+      <div class="joinrow"><div class="qr" aria-label="QR code to join">${qrSvg(joinUrl)}</div>
+      <div><p class="sub">Scan, or go to</p><p class="url">${esc(location.host)}</p><p class="sub">and enter</p><div class="big">${esc(st.code)}</div></div></div>
+      <div class="chips">${st.players.map(p => `<span><i class="dot" style="background:${COLORS[p.color % COLORS.length]}"></i>${esc(p.name)} · ${p.songs}</span>`).join('') || '<span>Waiting for players…</span>'}</div>
+      <p class="sub">${st.total} song${st.total === 1 ? '' : 's'} in the playlist</p>`;
+  } else if (st.phase === 'play') {
+    h = `${record()}<p class="sub">Song ${st.playedCount} of ${st.total} · added by <b style="color:#fff">${by}</b></p><h2>Buzz in when you know it!</h2>
+      ${cur.out.length ? `<p class="out">Locked out: ${cur.out.map(nm).join(', ')}</p>` : ''}`;
+  } else if (st.phase === 'buzz') {
+    h = `<p class="sub">First to buzz</p><div class="whoBuzz" style="color:${colorOf(st, cur.buzzer)}">${nm(cur.buzzer)}</div><h2>What's the song?</h2>`;
+  } else if (st.phase === 'reveal') {
+    const s = cur.song || {};
+    h = `<div class="reveal">${s.art ? `<img class="art" src="${esc(s.art)}" alt="">` : ''}<div><p class="sub">It was</p><div class="songT">${esc(s.title || '')}</div><div class="songA">${esc(s.artist || '')}</div></div></div>
+      <p class="sub">${cur.winner ? `<b style="color:#fff">${nm(cur.winner)}</b> got it! +${st.settings.ptsGuess}.` : 'Nobody got it.'} Added by ${by}${cur.winner && st.settings.ptsPicker ? ` (+${st.settings.ptsPicker})` : ''}.</p>
+      <div class="prog" aria-label="${st.playedCount} of ${st.total} played"><i style="width:${st.total ? Math.round(st.playedCount / st.total * 100) : 0}%"></i></div>`;
+  } else if (st.phase === 'end') {
+    const r = ranked(st);
+    const col = (p, cls) => p ? `<div class="${cls}"><i class="dot" style="background:${COLORS[p.color % COLORS.length]}"></i><span class="n">${esc(p.name)}</span><span class="s">${p.score}</span></div>` : `<div class="${cls}" style="opacity:.3"></div>`;
+    h = `<h2>${r[0] ? esc(r[0].name) + ' wins!' : 'Game over'}</h2><div class="podium">${col(r[1], 'p2')}${col(r[0], 'p1')}${col(r[2], 'p3')}</div>`;
+  }
+  $('#stage').innerHTML = h;
+  $('#board').innerHTML = ranked(st).map(p => {
+    const cls = cur && st.phase === 'buzz' && p.pid === cur.buzzer ? 'hl' : (cur && cur.out.includes(p.pid) && st.phase === 'play') || !p.online ? 'dim' : '';
+    const meta = cur && cur.locked.includes(p.pid) && (st.phase === 'play' || st.phase === 'buzz') ? 'Their song!' : !p.online ? 'Away' : '';
+    return `<div class="tile ${cls}"><span class="dot" style="background:${COLORS[p.color % COLORS.length]}"></span><span><span class="nm">${esc(p.name)}</span>${meta ? `<span class="meta">${meta}</span>` : ''}</span><span class="pts">${p.score}</span></div>`;
+  }).join('') || '<p class="small">Players appear here as they join.</p>';
+}
+}
+</script>
+</body></html>

@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drop the Needle — join</title>
+<meta name="theme-color" content="#2338ff">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<style>
+main{max-width:560px;padding-bottom:48px}
+.hero{display:grid;gap:18px;padding:10px 0 24px;text-align:center;justify-items:center}
+.hero h1{font-size:clamp(40px,12vw,64px);color:var(--yel)}
+.hero h1 span{display:block;color:#fff}
+.hero .rec{width:min(56vw,240px)}
+.joinbox{background:var(--deep);border-radius:22px;padding:18px;display:grid;gap:12px;width:100%;text-align:left}
+#jCode{text-transform:uppercase;font-family:Bungee,sans-serif;letter-spacing:.14em;text-align:center;font-size:22px}
+.me{display:flex;align-items:center;gap:12px;margin:4px 0 14px}
+.me .dot{width:18px;height:18px}
+.me .nm{font-family:Bungee,sans-serif;font-size:22px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.me .pts{font-family:Bungee,sans-serif;font-size:28px;color:var(--yel)}
+.pstage{background:var(--deep);border-radius:26px;padding:24px;min-height:320px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
+.pstage h2{font-size:28px}
+.pstage .sub{color:var(--soft)}
+.pstage .rec{width:140px}
+.pstage .art{width:160px;height:160px;border-radius:14px;box-shadow:0 10px 30px #0008}
+.buzz{width:min(78vw,300px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ff8f8f,var(--red) 55%,#b52020);color:#fff;font-family:Bungee,sans-serif;font-size:clamp(40px,12vw,60px);box-shadow:0 14px 0 #7a1010,0 24px 40px #0007;transition:transform .06s,box-shadow .06s;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.buzz:active,.buzz.down{transform:translateY(10px);box-shadow:0 4px 0 #7a1010,0 10px 20px #0007}
+.songs{margin-top:16px}
+.search{position:relative}
+.search input{padding-right:44px}
+.results,.slist{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px}
+.results li,.slist li{display:flex;align-items:center;gap:12px;background:var(--deeper);border-radius:14px;padding:8px}
+.results img,.slist img{width:52px;height:52px;border-radius:8px;flex:none;background:#000}
+.results .t,.slist .t{flex:1;min-width:0;line-height:1.3}
+.results .t b,.slist .t b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.results .t span,.slist .t span{display:block;font-size:14px;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.results button{padding:8px 16px}
+.slist li.played{opacity:.55}
+.credit{font-size:12px;color:var(--soft);margin-top:10px}
+.results .t .ex,.slist .t .ex,.ex{display:inline-block;width:auto;background:var(--soft);color:var(--deeper);font-size:11px;font-weight:800;border-radius:4px;padding:0 4px;vertical-align:2px}
+.mboard{width:100%;display:grid;gap:6px;text-align:left}
+</style></head><body>
+<header class="wrap top">
+  <a class="logo" href="/"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#0b1263"/><circle cx="20" cy="20" r="7" fill="#ff7ac0"/><circle cx="20" cy="20" r="1.6" fill="#0b1263"/></svg>Drop the Needle</a>
+  <span class="sp"></span>
+  <span class="chip hide" id="codeChip">Game <b id="codeVal"></b></span>
+</header>
+
+<main class="wrap" id="joinView">
+  <section class="hero">
+    <div id="heroRec"></div>
+    <h1>Drop the<span>Needle</span></h1>
+    <p>Add your secret songs, then race everyone to buzz in and name the tune.</p>
+    <form class="joinbox" id="joinForm" autocomplete="off">
+      <label>Game code<input id="jCode" maxlength="4" placeholder="ABCD" autocapitalize="characters"></label>
+      <label>Your name<input id="jName" maxlength="16" placeholder="Your name"></label>
+      <button type="submit" id="jBtn">Join game</button>
+      <p class="err" id="jErr" role="status"></p>
+    </form>
+  </section>
+</main>
+
+<main class="wrap hide" id="playView">
+  <div class="me"><span class="dot" id="meDot"></span><span class="nm" id="meName"></span><span class="pts" id="mePts">0</span></div>
+  <section class="pstage" id="pstage" aria-live="polite"></section>
+  <section class="card songs">
+    <h3>Your secret songs <span class="small" id="sCount"></span></h3>
+    <ul class="slist" id="slist"></ul>
+    <div id="addArea">
+      <form class="search" id="searchForm" autocomplete="off" role="search">
+        <input id="q" type="search" placeholder="Search a song or artist" aria-label="Search for a song" enterkeyhint="search">
+      </form>
+      <p class="err" id="sErr" role="status"></p>
+      <ul class="results" id="results"></ul>
+    </div>
+    <p class="credit" id="credit"></p>
+  </section>
+</main>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/common.js"></script>
+<script>
+{
+const { $, esc, store, sfx, vibrate, record, nameOf, colorOf, ranked, COLORS, watchConnection } = DTN;
+$('#heroRec').innerHTML = record();
+const socket = io();
+watchConnection(socket);
+let st = null, joined = null, lastBuzz = '', pending = false, found = [];
+const pid = store.get('pid', null) || Math.random().toString(36).slice(2, 12);
+store.set('pid', pid);
+
+const q = new URLSearchParams(location.search).get('code');
+$('#jCode').value = (q || store.get('code', '') || '').toUpperCase().slice(0, 4);
+$('#jName').value = store.get('name', '');
+if (q) setTimeout(() => $('#jName').focus(), 50);
+// Reloaded or came back to the same game: rejoin without asking again.
+{ const sc = store.get('code', ''), sn = store.get('name', '');
+  if (sc && sn && (!q || q.toUpperCase() === sc)) joined = { code: sc, name: sn }; }
+
+function join(code, name, quiet) {
+  $('#jBtn').disabled = true;
+  socket.emit('player:join', { code, pid, name }, r => {
+    $('#jBtn').disabled = false;
+    if (!r || r.error) {
+      if (quiet) { joined = null; showJoin(); }
+      $('#jErr').textContent = (r && r.error) || 'Something went wrong.';
+      return;
+    }
+    joined = { code: r.code, name };
+    store.set('code', r.code); store.set('name', name);
+    $('#jErr').textContent = '';
+    $('#joinView').classList.add('hide'); $('#playView').classList.remove('hide');
+    $('#codeChip').classList.remove('hide'); $('#codeVal').textContent = r.code;
+    if (!quiet) history.replaceState(null, '', '/?code=' + r.code);
+  });
+}
+function showJoin() { $('#joinView').classList.remove('hide'); $('#playView').classList.add('hide'); $('#codeChip').classList.add('hide'); }
+$('#joinForm').addEventListener('submit', e => {
+  e.preventDefault(); sfx.unlock();
+  const code = $('#jCode').value.trim().toUpperCase(), name = $('#jName').value.trim();
+  if (!/^[A-Z]{4}$/.test(code)) { $('#jErr').textContent = 'Enter the 4-letter code from the big screen.'; return; }
+  if (!name) { $('#jErr').textContent = 'Add your name so people know who buzzed.'; return; }
+  join(code, name);
+});
+socket.on('connect', () => { if (joined) join(joined.code, joined.name, true); });
+socket.on('kicked', () => { joined = null; st = null; store.set('code', ''); showJoin(); $('#jErr').textContent = 'The host removed you from this game.'; });
+socket.on('closed', () => { joined = null; st = null; store.set('code', ''); showJoin(); $('#jErr').textContent = 'The host closed that game.'; });
+socket.on('fx', f => {
+  if (!st) return;
+  if (f.kind === 'buzz' && f.pid === pid) { sfx.buzz(); vibrate(120); }
+  if (f.kind === 'yes' && f.pid === pid) sfx.yes();
+});
+socket.on('state', s => {
+  const prev = st; st = s;
+  if (!prev || prev.round !== s.round || prev.attempt !== s.attempt || s.phase !== 'play') pending = false;
+  render();
+});
+
+function render() {
+  if (!st || !st.me) return;
+  const me = st.me, cur = st.cur;
+  $('#meDot').style.background = COLORS[me.color % COLORS.length];
+  $('#meName').textContent = me.name; $('#mePts').textContent = me.score;
+  const by = cur ? cur.owners.map(o => esc(nameOf(st, o))).join(' & ') : '';
+  let h = '';
+  if (st.phase === 'lobby') {
+    h = `<h2>You're in!</h2><p class="sub">Search below and add up to ${st.settings.maxSongs} songs. The host starts the game when everyone's ready.</p><p class="small">${st.players.length} player${st.players.length === 1 ? '' : 's'} · ${st.total} song${st.total === 1 ? '' : 's'} in the playlist</p>`;
+  } else if (st.phase === 'play') {
+    if (cur.locked.includes(pid)) h = `${record()}<h2>It's your song!</h2><p class="sub">You added this one, so you can't buzz. Enjoy watching them squirm.</p>`;
+    else if (cur.out.includes(pid)) h = `<h2>Locked out</h2><p class="sub">Wrong guess on this one. Sit tight for the next song.</p>`;
+    else h = `<button class="buzz${pending ? ' down' : ''}" id="pBuzz" ${pending ? 'disabled' : ''} aria-label="Buzz in">BUZZ</button><p class="sub">Song ${st.playedCount} of ${st.total}</p>`;
+  } else if (st.phase === 'buzz') {
+    h = cur.buzzer === pid
+      ? `<div class="whoBuzz" style="color:var(--yel)">You're in!</div><h2>Shout your answer</h2>`
+      : `<div class="whoBuzz" style="color:${colorOf(st, cur.buzzer)}">${esc(nameOf(st, cur.buzzer))}</div><p class="sub">buzzed in first…</p>`;
+  } else if (st.phase === 'reveal') {
+    const w = cur && cur.winner, s = cur && cur.song;
+    h = `${s && s.art ? `<img class="art" src="${esc(s.art)}" alt="">` : ''}<div><div class="songT" style="font-size:28px">${esc(s ? s.title : '')}</div><div class="songA" style="font-size:18px">${esc(s ? s.artist : '')}</div></div>
+      <p class="sub">${w === pid ? `You got it! +${st.settings.ptsGuess}` : w ? `${esc(nameOf(st, w))} got it` : 'Nobody got it'} · added by ${by}${cur.owners.includes(pid) && w && w !== pid ? ` · +${st.settings.ptsPicker} for you` : ''}</p>`;
+  } else if (st.phase === 'end') {
+    h = `<h2>Final scores</h2><div class="mboard">${ranked(st).map(p => `<div class="tile${p.pid === pid ? ' hl' : ''}"><span class="dot" style="background:${COLORS[p.color % COLORS.length]}"></span><span class="nm">${esc(p.name)}${p.pid === pid ? ' (you)' : ''}</span><span class="pts">${p.score}</span></div>`).join('')}</div>`;
+  }
+  const ps = $('#pstage'); ps.innerHTML = h;
+  const b = ps.querySelector('#pBuzz');
+  if (b) b.addEventListener('pointerdown', e => { e.preventDefault(); buzz(); });
+  renderSongs();
+}
+function buzz() {
+  if (!st || st.phase !== 'play' || pending) return;
+  const key = st.round + '.' + st.attempt; if (key === lastBuzz) return; lastBuzz = key;
+  pending = true; sfx.tap(); vibrate(40);
+  const b = $('#pBuzz'); if (b) { b.classList.add('down'); b.disabled = true; }
+  socket.emit('player:buzz', { round: st.round, attempt: st.attempt });
+}
+function renderSongs() {
+  const me = st.me, max = st.settings.maxSongs;
+  const unplayed = me.songs.filter(s => !s.played).length;
+  $('#sCount').textContent = `${unplayed}/${max}`;
+  $('#slist').innerHTML = me.songs.map(s => `<li class="${s.played ? 'played' : ''}">${s.art ? `<img src="${esc(s.art)}" alt="">` : ''}<span class="t"><b>${s.explicit ? '<span class="ex" title="Explicit">E</span> ' : ''}${esc(s.title)}</b><span>${esc(s.artist)}${s.played ? ' · played' : ''}</span></span>${s.played ? '' : `<button class="ghost" data-id="${esc(s.id)}" aria-label="Remove ${esc(s.title)}">Remove</button>`}</li>`).join('');
+  $('#addArea').classList.toggle('hide', unplayed >= max);
+  renderResults(); renderCredit();
+}
+$('#slist').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b) socket.emit('player:removeSong', { id: b.dataset.id }); });
+
+// ---- Song search, run on the phone: Apple Music and/or Deezer, as the host chose ----
+let searchT = null, searchSeq = 0;
+function jsonp(url, cbParam) {
+  return new Promise((resolve, reject) => {
+    const cb = '__s' + Date.now() + Math.floor(Math.random() * 1e6);
+    const s = document.createElement('script');
+    const done = () => { clearTimeout(t); delete window[cb]; s.remove(); };
+    const t = setTimeout(() => { done(); reject(new Error('timeout')); }, 8000);
+    window[cb] = data => { done(); resolve(data); };
+    s.onerror = () => { done(); reject(new Error('network')); };
+    s.src = url + cbParam + cb;
+    document.head.appendChild(s);
+  });
+}
+async function searchApple(term, explicitOk) {
+  const d = await jsonp(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=music&entity=song&limit=20&explicit=${explicitOk ? 'Yes' : 'No'}`, '&callback=');
+  return ((d && d.results) || []).filter(x => x.previewUrl && x.trackId).map(x => ({
+    source: 'apple', sid: String(x.trackId), title: x.trackName, artist: x.artistName,
+    art: (x.artworkUrl100 || '').replace('100x100bb', '300x300bb'), preview: x.previewUrl, explicit: x.trackExplicitness === 'explicit',
+  }));
+}
+async function searchDeezer(term) {
+  const d = await jsonp(`https://api.deezer.com/search?q=${encodeURIComponent(term)}&limit=20&output=jsonp`, '&callback=');
+  return ((d && d.data) || []).filter(x => x.preview && x.id).map(x => ({
+    source: 'deezer', sid: String(x.id), title: x.title, artist: x.artist ? x.artist.name : '',
+    art: x.album ? (x.album.cover_medium || '') : '', preview: x.preview, explicit: !!x.explicit_lyrics,
+  }));
+}
+const norm = v => String(v || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/\s*[([].*?[)\]]/g, '').replace(/\s+-\s+.*$/, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim();
+const songKey = (t, a) => norm(t) + '|' + norm(a).split(/ (?:and|feat|ft|featuring|with|x) /)[0];
+async function search(term) {
+  const seq = ++searchSeq;
+  if (term.length < 2) { found = []; $('#sErr').textContent = ''; renderResults(); return; }
+  $('#sErr').textContent = 'Searching…';
+  const src = st.settings.sources, explicitOk = st.settings.explicit;
+  const jobs = [];
+  if (src !== 'deezer') jobs.push(searchApple(term, explicitOk));
+  if (src !== 'apple') jobs.push(searchDeezer(term));
+  const out = await Promise.allSettled(jobs);
+  if (seq !== searchSeq) return;
+  const lists = out.filter(r => r.status === 'fulfilled').map(r => r.value);
+  // Mix the services' results together, best matches first, and show each song once.
+  const seen = new Set(); found = [];
+  for (let i = 0; i < 20; i++) for (const l of lists) {
+    const x = l[i]; if (!x) continue;
+    if (x.explicit && !explicitOk) continue;
+    const k = songKey(x.title, x.artist); if (seen.has(k)) continue;
+    seen.add(k); x.key = k; found.push(x);
+  }
+  found = found.slice(0, 14);
+  $('#sErr').textContent = found.length ? '' : lists.length ? 'No matches with a preview. Try different words.' : "Search isn't responding. Try again in a moment.";
+  renderResults();
+}
+const SRC_NAME = { apple: 'Apple Music', deezer: 'Deezer' };
+function renderResults() {
+  if (!st || !st.me) return;
+  const mine = new Set(st.me.songs.map(s => s.track));
+  $('#results').innerHTML = found.map((x, i) => `<li>${x.art ? `<img src="${esc(x.art)}" alt="">` : ''}<span class="t"><b>${x.explicit ? '<span class="ex" title="Explicit">E</span> ' : ''}${esc(x.title)}</b><span>${esc(x.artist)} · ${SRC_NAME[x.source]}</span></span>${mine.has(x.key) ? '<span class="small">Added</span>' : `<button data-i="${i}" aria-label="Add ${esc(x.title)}">Add</button>`}</li>`).join('');
+}
+function renderCredit() {
+  const src = st && st.settings.sources;
+  $('#credit').textContent = 'Pick songs most people will know. Nobody else sees them until they\'re played. Song search and previews from ' + (src === 'apple' ? 'Apple Music.' : src === 'deezer' ? 'Deezer.' : 'Apple Music and Deezer.') + (st && !st.settings.explicit ? ' Explicit songs are off for this game.' : '');
+}
+$('#q').addEventListener('input', () => { clearTimeout(searchT); const v = $('#q').value.trim(); searchT = setTimeout(() => search(v), 400); });
+$('#searchForm').addEventListener('submit', e => { e.preventDefault(); clearTimeout(searchT); search($('#q').value.trim()); $('#q').blur(); });
+$('#results').addEventListener('click', e => {
+  const b = e.target.closest('button[data-i]'); if (!b) return;
+  const x = found[+b.dataset.i]; b.disabled = true;
+  socket.emit('player:addSong', { source: x.source, sid: x.sid, title: x.title, artist: x.artist, art: x.art, preview: x.preview, explicit: x.explicit }, r => {
+    if (r && r.error) { $('#sErr').textContent = r.error; b.disabled = false; return; }
+    $('#sErr').textContent = ''; found = []; $('#q').value = ''; renderResults();
+  });
+});
+}
+</script>
+</body></html>

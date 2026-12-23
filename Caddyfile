@@ -1,0 +1,6 @@
+# Caddy gets a free HTTPS certificate for your domain and passes everything,
+# including the live buzzer connections, to the game.
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy game:3000
+}

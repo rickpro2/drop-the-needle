@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Drop the Needle — host dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<style>
+#login{max-width:440px;margin:10vh auto;display:grid;gap:14px}
+#login h1{font-size:34px;color:var(--yel)}
+.opts{border:0;margin:0;padding:14px;background:var(--deeper);border-radius:16px;display:grid;gap:14px}
+.opts legend{font-weight:700;padding:0;float:left;width:100%;margin-bottom:2px}
+.switch{display:flex;align-items:center;gap:12px;cursor:pointer;color:#fff;font-size:16px}
+.switch input{position:absolute;opacity:0;width:1px;height:1px}
+.switch .knob{width:52px;height:30px;border-radius:99px;background:#ffffff33;position:relative;flex:none;transition:background .15s}
+.switch .knob::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}
+.switch input:checked+.knob{background:var(--pink)}
+.switch input:checked+.knob::after{transform:translateX(22px)}
+.switch input:focus-visible+.knob{outline:3px solid var(--yel);outline-offset:2px}
+.switch b,.switch .small{display:block}
+.fixed{display:grid;gap:4px;background:var(--deeper);border-radius:12px;padding:10px 12px;font-size:14px}
+.plist .t .ex,.ex{display:inline-block;width:auto;background:var(--soft);color:var(--deeper);font-size:11px;font-weight:800;border-radius:4px;padding:0 4px;vertical-align:2px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.bar .code{font-family:Bungee,sans-serif;font-size:40px;color:var(--yel);letter-spacing:.06em;line-height:1}
+.bar .sp{flex:1}
+.bar a.btn{display:inline-flex;align-items:center;min-height:44px;padding:10px 18px;border-radius:14px;background:var(--deep);color:#fff;text-decoration:none;font-weight:700;box-shadow:inset 0 0 0 2px #ffffff40}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+.now{min-height:360px;display:flex;flex-direction:column;gap:14px}
+.now .phase{font-size:13px;font-weight:700;color:var(--pink)}
+.now h2{font-size:clamp(26px,3vw,40px)}
+.song{display:flex;gap:16px;align-items:center}
+.song img{width:110px;height:110px;border-radius:12px;flex:none;box-shadow:0 8px 24px #0007;background:#000}
+.song .songT{font-size:clamp(24px,2.8vw,38px)}
+.song .songA{font-size:20px}
+.player{display:flex;gap:10px;align-items:center;background:var(--deeper);border-radius:14px;padding:8px 12px}
+.player button{min-height:40px;padding:6px 14px;background:var(--deep);color:#fff}
+.player .track{flex:1;height:8px;background:#ffffff22;border-radius:99px;overflow:hidden}
+.player .track i{display:block;height:100%;width:0;background:var(--pink)}
+.player .tm{font-variant-numeric:tabular-nums;font-size:14px;color:var(--soft);min-width:3.2em;text-align:right}
+.player input[type=range]{width:90px;padding:0;border:0;background:none}
+.ctl{display:flex;gap:10px;flex-wrap:wrap}
+.ctl button{font-size:18px;padding:14px 22px}
+.kbd{font-size:12px;opacity:.7;margin-left:6px;font-weight:500}
+.picks{display:flex;flex-wrap:wrap;gap:8px}
+.picks button{background:var(--deeper);color:#fff;font-weight:500;display:inline-flex;gap:8px;align-items:center}
+.whoBuzz{font-size:clamp(40px,6vw,80px)}
+.flag{background:var(--yel);color:#14104a;border-radius:12px;padding:10px 14px;font-weight:700}
+table{width:100%;border-collapse:collapse}
+td,th{padding:8px 6px;text-align:left;border-bottom:1px solid #ffffff1f;vertical-align:middle}
+th{font-size:13px;color:var(--soft);font-weight:500}
+td.sc{font-family:Bungee,sans-serif;font-size:22px;white-space:nowrap}
+td.sc button{min-height:36px;padding:4px 10px;background:var(--deeper);color:#fff;font-family:Rubik,sans-serif;font-size:16px}
+tr.bz td{background:#ffe24a22}
+.pname{font-weight:700;display:flex;gap:8px;align-items:center}
+.off{color:var(--soft);font-weight:400;font-size:13px}
+.plist{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:460px;overflow:auto}
+.plist li{display:flex;gap:10px;align-items:center;background:var(--deeper);border-radius:12px;padding:6px 8px}
+.plist img{width:40px;height:40px;border-radius:6px;flex:none;background:#000}
+.plist .t{flex:1;min-width:0;line-height:1.3}
+.plist .t b,.plist .t span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plist .t span{font-size:13px;color:var(--soft)}
+.plist li.played{opacity:.45}.plist li.playing{box-shadow:inset 0 0 0 2px var(--yel);opacity:1}
+.tag{font-size:12px;border-radius:999px;padding:2px 8px;background:var(--deep);color:var(--soft);white-space:nowrap}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.lower{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;margin-top:18px;padding-bottom:40px}
+@media(max-width:900px){.grid,.lower{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<header class="wrap top">
+  <span class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#0b1263"/><circle cx="20" cy="20" r="7" fill="#ff7ac0"/><circle cx="20" cy="20" r="1.6" fill="#0b1263"/></svg>Drop the Needle · Host</span>
+</header>
+
+<form id="login" class="wrap card" autocomplete="off">
+  <h1>Host dashboard</h1>
+  <p class="small">Open this on the computer that's hooked up to the speakers. It plays the songs, shows who buzzed and keeps score. Players join on their phones.</p>
+  <label>Host password<input type="password" id="pw" autocomplete="current-password"></label>
+  <fieldset class="opts">
+    <legend>Game options <span class="small">(set before you get a code)</span></legend>
+    <label class="switch"><input type="checkbox" id="optExplicit" role="switch"><span class="knob" aria-hidden="true"></span><span><b>Allow explicit songs</b><span class="small" id="exHint">Off: players can only find clean songs.</span></span></label>
+    <label>Where players find songs<select id="optSources"><option value="both">Apple Music and Deezer</option><option value="apple">Apple Music only</option><option value="deezer">Deezer only</option></select></label>
+  </fieldset>
+  <button type="submit">Start a new game</button>
+  <button type="button" class="alt hide" id="resumeBtn"></button>
+  <p class="err" id="lErr" role="status"></p>
+</form>
+
+<main id="dash" class="wrap hide">
+  <div class="bar">
+    <span class="small">Game code</span><span class="code" id="code"></span>
+    <span class="sp"></span>
+    <a class="btn" id="screenLink" target="_blank" rel="noopener">Open big screen ↗</a>
+    <button class="alt" id="copyLink">Copy player link</button>
+    <button class="alt" id="closeGame">Close game</button>
+  </div>
+  <div class="grid">
+    <section class="card now">
+      <div id="now" aria-live="polite" style="display:flex;flex-direction:column;gap:14px"></div>
+      <div class="player hide" id="player">
+        <button id="pp" aria-label="Pause">Pause</button>
+        <button id="replay" aria-label="Play the clip from the start">From start</button>
+        <span class="track"><i id="bar"></i></span><span class="tm" id="tm">0:00</span>
+        <label class="small" style="display:flex;align-items:center;gap:6px">Vol<input type="range" id="vol" min="0" max="1" step="0.05" value="1" aria-label="Volume"></label>
+      </div>
+    </section>
+    <section class="card">
+      <h3>Scoreboard <span class="small" id="pCount"></span></h3>
+      <table><thead><tr><th>Name</th><th>Songs</th><th>Score</th><th></th></tr></thead><tbody id="ptable"></tbody></table>
+      <p class="small" id="noPlayers" style="margin-top:8px">Nobody yet. Players join at <b id="joinHost"></b> with the code.</p>
+    </section>
+  </div>
+  <div class="lower">
+    <section class="card">
+      <h3>Playlist <span class="small" id="plCount"></span></h3>
+      <ul class="plist" id="plist"></ul>
+    </section>
+    <section class="card">
+      <h3>Settings</h3>
+      <div class="fixed" id="fixedOpts"></div>
+      <form class="set" id="settings" style="margin-top:12px">
+        <label>Songs per player<input type="number" min="1" max="10" name="maxSongs"></label>
+        <label>Points for guessing<input type="number" min="0" max="10" name="ptsGuess"></label>
+        <label>Bonus for whoever added it<input type="number" min="0" max="10" name="ptsPicker"></label>
+      </form>
+      <p class="small" style="margin-top:10px">Keyboard: Enter starts / next song · Space pauses the music · R reveals · Y correct · X wrong</p>
+      <p class="small" style="margin-top:6px" id="srcNote"></p>
+    </section>
+  </div>
+</main>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/common.js"></script>
+<script>
+{
+const { $, esc, store, sfx, nameOf, COLORS, watchConnection, banner } = DTN;
+const socket = io();
+watchConnection(socket);
+let st = null, auth = store.get('host', null);
+
+{ const o = store.get('hostOpts', {}); $('#optExplicit').checked = o.explicit === true; if (o.sources) $('#optSources').value = o.sources; }
+const exHint = () => { $('#exHint').textContent = $('#optExplicit').checked ? 'On: songs with explicit lyrics can be added.' : 'Off: players can only find clean songs.'; };
+exHint();
+$('#optExplicit').addEventListener('change', exHint);
+if (auth && auth.code) { const r = $('#resumeBtn'); r.textContent = 'Back to game ' + auth.code; r.classList.remove('hide'); }
+function signedIn(r) {
+  auth = { code: r.code, token: r.token }; store.set('host', auth);
+  $('#login').classList.add('hide'); $('#dash').classList.remove('hide');
+  $('#code').textContent = r.code;
+  $('#screenLink').href = '/screen?code=' + r.code;
+  $('#joinHost').textContent = location.host;
+}
+$('#login').addEventListener('submit', e => {
+  e.preventDefault(); sfx.unlock(); unlockAudio();
+  socket.emit('host:create', { password: $('#pw').value, explicit: $('#optExplicit').checked, sources: $('#optSources').value }, r => {
+    if (!r || r.error) { $('#lErr').textContent = (r && r.error) || 'Could not start a game.'; return; }
+    $('#pw').value = ''; store.set('hostOpts', { explicit: $('#optExplicit').checked, sources: $('#optSources').value }); signedIn(r);
+  });
+});
+function resume(quiet) {
+  if (!auth) return;
+  socket.emit('host:resume', auth, r => {
+    if (!r || r.error) { if (!quiet) $('#lErr').textContent = r ? r.error : 'Could not reopen that game.'; store.set('host', null); auth = null; $('#resumeBtn').classList.add('hide'); $('#dash').classList.add('hide'); $('#login').classList.remove('hide'); return; }
+    signedIn(r);
+  });
+}
+$('#resumeBtn').onclick = () => { sfx.unlock(); unlockAudio(); resume(false); };
+socket.on('connect', () => { if (auth && !$('#dash').classList.contains('hide')) resume(true); });
+
+const act = (type, extra) => socket.emit('host:do', Object.assign({ type }, extra || {}), r => { if (r && r.error) banner(r.error); });
+socket.on('fx', f => { if (f.kind === 'buzz') sfx.buzz(); if (f.kind === 'yes') sfx.yes(); if (f.kind === 'no') sfx.no(); });
+socket.on('state', s => { const prev = st; st = s; syncAudio(prev); render(); });
+socket.on('closed', () => { store.set('host', null); audio.pause(); location.reload(); });
+
+$('#copyLink').onclick = async () => {
+  const url = location.origin + '/?code=' + (st ? st.code : '');
+  try { await navigator.clipboard.writeText(url); banner('Player link copied'); } catch (e) { banner(url); }
+  setTimeout(() => banner(''), 2500);
+};
+$('#closeGame').onclick = () => {
+  const b = $('#closeGame');
+  if (b.dataset.sure) { act('close'); store.set('host', null); setTimeout(() => location.reload(), 300); return; }
+  b.dataset.sure = '1'; b.textContent = 'Tap again to close'; b.classList.replace('alt', 'bad');
+  setTimeout(() => { delete b.dataset.sure; b.textContent = 'Close game'; b.classList.replace('bad', 'alt'); }, 3000);
+};
+
+// ---------- music: this computer plays every clip ----------
+const audio = new Audio();
+audio.preload = 'auto';
+window.__dtnAudio = audio;
+let audioRound = -1, hostPaused = false, blocked = false;
+function unlockAudio() { try { audio.muted = true; audio.play().catch(() => {}).finally(() => { audio.pause(); audio.muted = false; }); } catch (e) {} }
+function play() {
+  const p = audio.play();
+  if (p && p.catch) p.then(() => { blocked = false; renderPlayer(); }).catch(() => { blocked = true; renderPlayer(); render(); });
+}
+function syncAudio(prev) {
+  const cur = st.cur, song = cur && cur.song;
+  if (!song || !song.preview || st.phase === 'lobby' || st.phase === 'end') { audio.pause(); renderPlayer(); return; }
+  if (audioRound !== st.round) {                 // a new song: load it and play from the top
+    audioRound = st.round; hostPaused = false;
+    const round = st.round;
+    freshPreview(song).then(url => {
+      if (round !== audioRound) return;
+      audio.src = url; audio.currentTime = 0;
+      if (st.phase === 'play') play();
+    });
+  } else if (st.phase === 'buzz') {             // someone buzzed: stop the music so they can answer
+    audio.pause();
+  } else if (st.phase === 'play' && prev && prev.phase === 'buzz') {  // wrong answer: carry on
+    if (!hostPaused && !audio.ended) play();
+  } else if (st.phase === 'reveal' && prev && prev.phase !== 'reveal') { // reveal: let the room hear it
+    if (!hostPaused && !audio.ended) play();
+  }
+  renderPlayer();
+}
+// Deezer clip links stop working after about 15 minutes, so ask Deezer for a fresh one just before playing.
+function freshPreview(song) {
+  if (song.source !== 'deezer' || !song.sid) return Promise.resolve(song.preview);
+  return new Promise(resolve => {
+    const cb = '__dz' + Date.now() + Math.floor(Math.random() * 1e6);
+    const sc = document.createElement('script');
+    const done = url => { clearTimeout(t); delete window[cb]; sc.remove(); resolve(url || song.preview); };
+    const t = setTimeout(() => done(), 4000);
+    window[cb] = d => done(d && typeof d.preview === 'string' && /^https:\/\/[a-z0-9.-]*dzcdn\.net\//.test(d.preview) ? d.preview : '');
+    sc.onerror = () => done();
+    sc.src = `https://api.deezer.com/track/${encodeURIComponent(song.sid)}?output=jsonp&callback=${cb}`;
+    document.head.appendChild(sc);
+  });
+}
+const SRC_NAME = { apple: 'Apple Music', deezer: 'Deezer' };
+const fmt = s => isFinite(s) ? Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0') : '0:00';
+function renderPlayer() {
+  const show = st && st.cur && st.cur.song && (st.phase === 'play' || st.phase === 'buzz' || st.phase === 'reveal');
+  $('#player').classList.toggle('hide', !show);
+  $('#pp').textContent = audio.paused ? 'Play' : 'Pause';
+  const d = audio.duration || 30;
+  $('#bar').style.width = Math.min(100, audio.currentTime / d * 100) + '%';
+  $('#tm').textContent = fmt(audio.currentTime);
+}
+['timeupdate', 'play', 'pause', 'loadedmetadata'].forEach(ev => audio.addEventListener(ev, renderPlayer));
+audio.addEventListener('ended', () => { renderPlayer(); if (st && st.phase === 'play') render(); });
+audio.addEventListener('error', () => { if (st && st.cur) { banner("This clip wouldn't load. Reveal it and go to the next song."); setTimeout(() => banner(''), 5000); } });
+function togglePlay() { if (audio.paused) { hostPaused = false; play(); } else { hostPaused = true; audio.pause(); } }
+$('#pp').onclick = togglePlay;
+$('#replay').onclick = () => { audio.currentTime = 0; hostPaused = false; play(); };
+$('#vol').oninput = e => { audio.volume = +e.target.value; };
+
+function render() {
+  if (!st) return;
+  const cur = st.cur, nm = pid => esc(nameOf(st, pid));
+  const by = cur ? cur.owners.map(nm).join(' & ') : '';
+  const s = cur && cur.song;
+  const songBox = s ? `<div class="song">${s.art ? `<img src="${esc(s.art)}" alt="">` : ''}<div><div class="songT">${esc(s.title)}</div><div class="songA">${esc(s.artist)}</div></div></div>` : '';
+  let h = '';
+  if (st.phase === 'lobby') {
+    h = `<span class="phase">Lobby</span><h2>${st.players.length} player${st.players.length === 1 ? '' : 's'} · ${st.total} song${st.total === 1 ? '' : 's'}</h2>
+      <p>Put the big screen on the TV so people can scan in, and turn the speakers up. Start when everyone has added songs.</p>
+      <div class="ctl"><button id="aStart" ${st.total ? '' : 'disabled'}>Start the game<span class="kbd">Enter</span></button></div>`;
+  } else if (st.phase === 'play') {
+    const can = st.players.filter(p => p.online && !cur.locked.includes(p.pid) && !cur.out.includes(p.pid));
+    h = `<span class="phase">Song ${st.playedCount} of ${st.total} · added by ${by}</span>${songBox}
+      ${blocked ? `<p class="flag">Your browser blocked the music. Press Play below to start it.</p>` : audio.ended ? `<p class="flag">The clip has finished. Nobody buzzed? Reveal it.</p>` : `<p class="small">Playing for the room. Waiting for a buzz…${cur.out.length ? ' Locked out: ' + cur.out.map(nm).join(', ') : ''}</p>`}
+      <div class="ctl"><button class="pink" id="aReveal">Nobody knows — reveal<span class="kbd">R</span></button></div>
+      ${can.length ? `<p class="small">Buzz someone in by hand:</p><div class="picks">${can.map(p => `<button data-buzz="${esc(p.pid)}"><i class="dot" style="background:${COLORS[p.color % COLORS.length]}"></i>${esc(p.name)}</button>`).join('')}</div>` : ''}`;
+  } else if (st.phase === 'buzz') {
+    h = `<span class="phase">Song ${st.playedCount} · music paused</span>
+      <div><div class="whoBuzz" style="color:${COLORS[(st.players.find(p => p.pid === cur.buzzer) || { color: 0 }).color % COLORS.length]}">${nm(cur.buzzer)}</div><h2>buzzed in. Are they right?</h2></div>
+      ${songBox}
+      <div class="ctl"><button class="ok" id="aYes">Correct<span class="kbd">Y</span></button><button class="bad" id="aNo">Wrong<span class="kbd">X</span></button></div>`;
+  } else if (st.phase === 'reveal') {
+    h = `<span class="phase">Revealed · ${st.left} song${st.left === 1 ? '' : 's'} left</span>${songBox}
+      <p>${cur.winner ? `${nm(cur.winner)} got it (+${st.settings.ptsGuess}). Added by ${by}.` : `Nobody got it. Added by ${by}.`}</p>
+      <div class="ctl"><button id="aNext">${st.left ? 'Next song' : 'Show final scores'}<span class="kbd">Enter</span></button><button class="alt" id="aEnd">End game now</button></div>`;
+  } else if (st.phase === 'end') {
+    h = `<span class="phase">Game over</span><h2>Final scores are on the big screen</h2>
+      <div class="ctl"><button id="aAgain">Play again with the same players</button></div><p class="small">Scores reset and everyone can add new songs.</p>`;
+  }
+  const now = $('#now'); now.innerHTML = h;
+  const on = (id, f) => { const b = now.querySelector('#' + id); if (b) b.onclick = f; };
+  on('aStart', () => act('start')); on('aNext', () => act('next')); on('aReveal', () => act('reveal'));
+  on('aYes', () => act('judge', { ok: true })); on('aNo', () => act('judge', { ok: false }));
+  on('aEnd', () => act('end')); on('aAgain', () => act('again'));
+  now.querySelectorAll('[data-buzz]').forEach(b => b.onclick = () => act('buzzFor', { pid: b.dataset.buzz }));
+
+  // scoreboard
+  const ps = [...st.players].sort((a, b) => b.score - a.score);
+  $('#pCount').textContent = `(${ps.filter(p => p.online).length} online)`;
+  $('#noPlayers').classList.toggle('hide', ps.length > 0);
+  $('#ptable').innerHTML = ps.map(p => `<tr class="${cur && st.phase === 'buzz' && cur.buzzer === p.pid ? 'bz' : ''}">
+    <td><span class="pname"><i class="dot" style="background:${COLORS[p.color % COLORS.length]}"></i>${esc(p.name)}${p.online ? '' : ' <span class="off">away</span>'}</span></td>
+    <td>${p.songs}</td>
+    <td class="sc"><button data-sc="${esc(p.pid)}" data-d="-1" aria-label="Take a point from ${esc(p.name)}">−</button> ${p.score} <button data-sc="${esc(p.pid)}" data-d="1" aria-label="Give a point to ${esc(p.name)}">+</button></td>
+    <td><button class="ghost" data-kick="${esc(p.pid)}">Remove</button></td></tr>`).join('');
+
+  // playlist (only the host sees titles)
+  const pl = st.playlist || [];
+  $('#plCount').textContent = `(${pl.filter(x => x.played).length}/${pl.length} played)`;
+  $('#plist').innerHTML = pl.map(x => `<li class="${x.played && !x.playing ? 'played' : ''}${x.playing ? ' playing' : ''}">${x.art ? `<img src="${esc(x.art)}" alt="">` : ''}<span class="t"><b>${x.explicit ? '<span class="ex" title="Explicit">E</span> ' : ''}${esc(x.title)}</b><span>${esc(x.artist)} · ${SRC_NAME[x.source] || ''}</span></span><span class="tag">${x.owners.map(nm).join(' & ')}</span>${x.played ? '' : `<button class="ghost" data-rm="${esc(x.track)}" aria-label="Remove ${esc(x.title)}">✕</button>`}</li>`).join('') || '<li><span class="t small">Songs show up here as players add them. Only you see the titles.</span></li>';
+
+  $('#fixedOpts').innerHTML = `<span>Explicit songs: <b>${st.settings.explicit ? 'allowed' : 'not allowed'}</b></span><span>Song search: <b>${st.settings.sources === 'both' ? 'Apple Music and Deezer' : SRC_NAME[st.settings.sources]}</b></span><span class="small">Chosen when the game was made. Start a new game to change them.</span>`;
+  $('#srcNote').textContent = 'Song clips are 30-second previews from ' + (st.settings.sources === 'both' ? 'Apple Music and Deezer.' : SRC_NAME[st.settings.sources] + '.');
+  const f = $('#settings');
+  for (const k of Object.keys(st.settings)) { const el = f.elements[k]; if (el && document.activeElement !== el) el.value = st.settings[k]; }
+}
+$('#ptable').addEventListener('click', e => {
+  const s = e.target.closest('[data-sc]'); if (s) return act('score', { pid: s.dataset.sc, delta: +s.dataset.d });
+  const k = e.target.closest('[data-kick]');
+  if (k) {
+    if (k.dataset.sure) return act('kick', { pid: k.dataset.kick });
+    k.dataset.sure = '1'; k.textContent = 'Sure?'; setTimeout(() => { delete k.dataset.sure; k.textContent = 'Remove'; }, 3000);
+  }
+});
+$('#plist').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) act('removeTrack', { track: b.dataset.rm }); });
+$('#settings').addEventListener('change', () => {
+  const s = {}; for (const el of $('#settings').elements) if (el.name) s[el.name] = el.value;
+  act('settings', { settings: s });
+});
+document.addEventListener('keydown', e => {
+  if (!st || e.target.closest('input,select,textarea,button,a') || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === 'enter') { if (st.phase === 'lobby' && st.total) act('start'); else if (st.phase === 'reveal') act('next'); else return; }
+  else if (k === ' ' && st.cur && st.phase !== 'lobby' && st.phase !== 'end') togglePlay();
+  else if (k === 'r' && (st.phase === 'play' || st.phase === 'buzz')) act('reveal');
+  else if (k === 'y' && st.phase === 'buzz') act('judge', { ok: true });
+  else if (k === 'x' && st.phase === 'buzz') act('judge', { ok: false });
+  else return;
+  e.preventDefault();
+});
+}
+</script>
+</body></html>
