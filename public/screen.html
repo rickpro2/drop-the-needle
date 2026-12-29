@@ -71,6 +71,8 @@ header.top{padding:14px clamp(16px,2.5vw,40px)}
 const { $, esc, sfx, record, nameOf, colorOf, ranked, COLORS, qrSvg, watchConnection } = DTN;
 const socket = io();
 watchConnection(socket);
+let base = location.origin;
+DTN.joinBase().then(b => { base = b; if (st) render(); });
 let code = (new URLSearchParams(location.search).get('code') || '').toUpperCase(), st = null, soundOn = false;
 
 $('#sound').onclick = () => { soundOn = !soundOn; if (soundOn) sfx.yes(); $('#sound').textContent = soundOn ? 'Sound effects on' : 'Sound effects off'; };
@@ -92,12 +94,12 @@ socket.on('state', s => { st = s; render(); $('#credit').textContent = 'Song pre
 function render() {
   const cur = st.cur, nm = pid => esc(nameOf(st, pid));
   const by = cur ? cur.owners.map(nm).join(' &amp; ') : '';
-  const joinUrl = location.origin + '/?code=' + st.code;
+  const joinUrl = base + '/?code=' + st.code;
   let h = '';
   if (st.phase === 'lobby') {
     h = `<h2>Grab your phone and join</h2>
       <div class="joinrow"><div class="qr" aria-label="QR code to join">${qrSvg(joinUrl)}</div>
-      <div><p class="sub">Scan, or go to</p><p class="url">${esc(location.host)}</p><p class="sub">and enter</p><div class="big">${esc(st.code)}</div></div></div>
+      <div><p class="sub">Scan, or go to</p><p class="url">${esc(base.replace(/^https?:\/\//, ''))}</p><p class="sub">and enter</p><div class="big">${esc(st.code)}</div></div></div>
       <div class="chips">${st.players.map(p => `<span><i class="dot" style="background:${COLORS[p.color % COLORS.length]}"></i>${esc(p.name)} · ${p.songs}</span>`).join('') || '<span>Waiting for players…</span>'}</div>
       <p class="sub">${st.total} song${st.total === 1 ? '' : 's'} in the playlist</p>`;
   } else if (st.phase === 'play') {

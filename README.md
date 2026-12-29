@@ -1,88 +1,84 @@
 # Drop the Needle
 
-A party song-guessing buzzer game. Everyone adds secret songs from their phone, the host plays them, and the first person to buzz in gets to name the tune.
+A party song-guessing buzzer game that runs on one Windows PC. Everyone adds secret songs from their phone, the PC plays them over the speakers, and the first person to buzz in gets to name the tune.
 
-There are three screens, and every one of them talks only to this server:
+There's nothing to install and no online server. The PC is the game server, and phones on the **same Wi-Fi** connect straight to it.
 
-| Screen | Address | Who uses it |
-|---|---|---|
-| **Phone** | `/` (or `/?code=ABCD`) | Every player. No account, just a name and the game code. |
-| **Host dashboard** | `/host` | The game host. Needs the host password. Runs the game, sees song titles, judges answers, edits scores, removes players, changes settings. |
-| **Big screen** | `/screen?code=ABCD` | The TV. Shows the join QR code, who buzzed, the reveal and the scoreboard. Never shows a song before it's revealed. |
+## What you need
 
-## How a game runs
+- A Windows 10 or 11 PC, connected to the speakers and, ideally, the TV
+- Internet on that PC (song search and the 30-second clips come from Apple Music and Deezer)
+- Phones on the **same Wi-Fi** as the PC
 
-1. The host opens `/host` **on the computer connected to the speakers** and enters the password. Before starting, the host picks two game options:
-   - **Allow explicit songs** (off by default). When it's off, phones only show clean songs, and the server refuses any explicit song.
-   - **Where players find songs:** Apple Music and Deezer (default), Apple Music only, or Deezer only.
+## Start a game
 
-   Tap **Start a new game** and a 4-letter code appears. These two options are locked for the rest of that game. Start a new game to change them. The dashboard remembers your last choices.
-2. The host taps **Open big screen** and puts that tab on the TV (press F11 for full screen). It can be the same computer.
-3. Players scan the QR code on the TV (or go to the site and type the code), enter their name, search for songs and tap **Add**. Each player can add up to 5. Search results from both services are mixed together, and the same song only shows once. The 30-second clips come straight from Apple Music and Deezer, so there's no account or key to set up.
-4. The host presses **Start the game**. The server draws a random song, and the host computer plays its clip over the speakers.
-5. Players hit the big red **BUZZ** button on their phones. The server decides who was first, the music pauses, and the host sees that player's name.
-6. The player shouts the answer, and the host presses **Correct** (Y) or **Wrong** (X).
-   - **Correct:** the guesser gets 2 points, and whoever added the song gets 1.
-   - **Wrong:** that player is locked out of this song, the music picks up where it stopped, and everyone else can buzz again.
-7. If nobody gets it, press **R** to reveal. **Next song** (Enter) moves on until the playlist runs out. The big screen shows a podium at the end.
+1. Double-click **`Drop the Needle.exe`**.
+   - **The first time**, Windows may say "Windows protected your PC". Click **More info → Run anyway**. That's because the program isn't from a registered publisher.
+   - **Firewall:** if Windows asks about the firewall, tick **Private networks** and click **Allow**. Without this, phones can't connect.
+2. A black window opens and shows the addresses, and the **host dashboard opens in your browser by itself**. Keep the black window open while you play.
+3. On the dashboard, choose the game options and click **Start a new game**. No password is needed on this PC.
+   - **Allow explicit songs:** off by default.
+   - **Where players find songs:** Apple Music and Deezer, Apple only, or Deezer only.
+4. Click **Open big screen** and drag that tab onto the TV. It shows a QR code and the address for phones.
+5. Players join the same Wi-Fi, scan the QR code (or type the address, like `192.168.1.20:3000`), enter their name, and add up to 5 songs.
+6. Click **Start the game**. The PC plays each clip, and phones buzz in.
+   - **Correct (Y):** +2 points for the guesser, +1 for whoever added the song.
+   - **Wrong (X):** that player is locked out of this song, and the music carries on.
+   - **R** reveals the song. **Enter** goes to the next one.
 
-Players can't buzz on a song they added. If two players add the same song, it plays once and both are locked out of buzzing on it. If every player added it, anyone can buzz.
+Close the black window to stop the game.
 
-Phones only add songs and buzz. They never play music, and nobody's phone shows the title until the reveal.
+## How it plays
 
-### Host dashboard
+- **Phones** only search for songs, add them and buzz. They never play music or see a title before the reveal.
+- **The host dashboard** plays the clips, pauses them when someone buzzes, shows who buzzed and keeps score. You can add or take away points, remove players and edit the playlist.
+- **The big screen** shows the join QR code, who buzzed, the song and album cover at the reveal, the scoreboard, and a winner podium at the end.
+- **Your own songs:** you can't buzz on a song you added. If two people add the same song, it plays once and neither of them can buzz on it. If everyone added it, anyone can buzz.
 
-- **Now playing:** the song and its cover, play/pause, start the clip over, volume, and buttons to buzz someone in by hand.
-- **Scoreboard:** add or take away points, and remove a player.
-- **Playlist:** every song and who added it (only the host sees this). Remove a song that hasn't played yet.
-- **Settings:** songs per player, points for guessing, and the bonus for whoever added the song.
-- **Keyboard:** Enter starts the game or goes to the next song, Space pauses the music, R reveals, Y marks correct, X marks wrong.
+## If phones can't connect
 
-If the browser blocks the music the first time, press **Play** once on the dashboard. Browsers only allow sound after you've clicked something on the page.
+| Problem | Fix |
+|---|---|
+| The page won't load on phones | Check the phones are on the same Wi-Fi as the PC, not cellular data or a guest network. |
+| It still won't load | In Windows, go to Settings → Network & internet → Wi-Fi → your network, and set it to **Private network**. Then allow Drop the Needle in Windows Security → Firewall & network protection → **Allow an app through firewall**, with Private ticked. |
+| It works on one Wi-Fi but not another | Guest networks, and some mesh or office routers, stop devices from talking to each other ("client isolation" or "AP isolation"). Use your main network, or turn that setting off in the router. |
+| The QR code shows the wrong address | The PC may have more than one network connection, such as a VPN. The black window lists every address. |
+| The black window says ports are in use | Drop the Needle may already be open. Close the other copy. |
 
-## Run it on your computer
+Keep the PC awake during the game: set Windows sleep to **Never** while plugged in.
 
-You need [Node.js](https://nodejs.org) 18 or newer.
+## For developers
+
+The game is a small Node.js server (Express + Socket.IO) plus three web pages.
+
+- `server.js`: game state, buzz timing, scoring, and what each screen may see
+- `public/index.html`: phone (song search and buzzer)
+- `public/host.html`: host dashboard (plays the clips)
+- `public/screen.html`: big screen
+- `public/common.js`, `public/style.css`: shared code and styles
+
+Run it from source with Node.js 18 or newer:
 
 ```bash
-npm install
-HOST_PASSWORD=pick-a-password npm start
+npm ci
+npm start
 ```
 
-Open http://localhost:3000/host. For phones on the same Wi-Fi, use your computer's local IP address, such as `http://192.168.1.20:3000`.
+Rebuild the Windows program:
 
-## Put it online: DigitalOcean (recommended)
+```bash
+npm ci
+npm run build:exe   # writes "dist/Drop the Needle.exe"
+```
 
-Follow **[DEPLOY-DIGITALOCEAN.md](DEPLOY-DIGITALOCEAN.md)**. It runs the game on its own droplet with Docker, plus Caddy for HTTPS, at an address like `https://game.rickieproctor.com`. The droplet never sleeps, and updating is one command: `./update.sh`.
+Use `npm ci`, not `npm install`, so you get the exact library versions in `package-lock.json`. Some newer versions of the small helper libraries can't be bundled into the exe.
 
-### Other places it can run
+Optional settings (environment variables):
 
-- **Render:** connect the GitHub repository with **New → Blueprint** (it reads `render.yaml`) and set `HOST_PASSWORD`. The free plan sleeps after 15 idle minutes. Starter doesn't.
-- **Any Docker host** (a homelab with Portainer, for example): deploy `docker-compose.yml` with `DOMAIN` and `HOST_PASSWORD` set.
+- `PORT`: starting port. The default is 3000; if it's busy, the next free one up to 3010 is used.
+- `HOST_PASSWORD`: lets the host dashboard be opened from another device with this password. Without it, the dashboard only works on the PC running the game.
+- `OPEN_BROWSER=1`: opens the dashboard on start when running from source. The exe always does this.
 
-## Files
+### About the music
 
-- `server.js`: the game server (Express + Socket.IO). It holds all game state, decides who buzzed first, keeps scores and controls what each screen may see.
-- `public/index.html`: the phone page (song search and buzzer)
-- `public/host.html`: the host dashboard (plays the clips)
-- `public/screen.html`: the big screen
-- `public/common.js`, `public/style.css`: shared code and styling
-- `Dockerfile`, `docker-compose.yml`, `Caddyfile`, `.env.example`, `update.sh`: the DigitalOcean / Docker setup
-- `render.yaml`: one-click Render setup
-
-## About the music
-
-Players search Apple Music (the free iTunes Search API) and Deezer (Deezer's free public API). Both need no account or key, and both return a 30-second preview clip, album art and an explicit-lyrics flag for each song.
-
-- **Same song from two places:** if two players add the same song, even from different services or different versions, it counts as one song with two owners. Neither of them can buzz on it.
-- **Deezer links expire:** Deezer's clip links stop working after about 15 minutes. The host dashboard asks Deezer for a fresh link right before each Deezer song plays, so songs added early in the night still play.
-- **Credit:** the phones and the big screen credit whichever service the game uses.
-
-For a home party this is fine. If you ever make the game public or charge for it, read Apple's and Deezer's terms first.
-
-### Services that don't work for this
-
-- **Spotify:** stopped giving new apps its 30-second preview clips in November 2024.
-- **YouTube:** its rules don't allow hiding the video player to play audio only, and it needs an API key.
-- **SoundCloud:** isn't accepting new developer apps.
-- **Audius:** free and has full tracks, but it's mostly independent artists, so most hit songs people would guess won't be there.
+Players search Apple Music (the free iTunes Search API) and Deezer (Deezer's free public API). Neither needs an account or key, and both give a 30-second preview clip, album art and an explicit-lyrics flag. Deezer's clip links expire after about 15 minutes, so the dashboard fetches a fresh one right before each Deezer song plays. For a home party this is fine. If you ever make the game public or charge for it, read Apple's and Deezer's terms first.

@@ -43,5 +43,14 @@ window.DTN = (() => {
     socket.on('disconnect', () => { t = setTimeout(() => banner('Reconnecting…'), 1500); });
     socket.on('connect', () => { clearTimeout(t); banner(''); });
   }
-  return { COLORS, $, esc, store, sfx, vibrate, record, nameOf, colorOf, ranked, qrSvg, banner, watchConnection };
+  // The address phones should use. When the host opened the game as "localhost" on the PC
+  // running it, phones can't use that, so ask the server for the PC's Wi-Fi address instead.
+  async function joinBase() {
+    const h = location.hostname;
+    if (h === 'localhost' || h === '127.0.0.1' || h === '::1' || h === '[::1]') {
+      try { const j = await (await fetch('/api/join')).json(); if (j.urls && j.urls[0]) return j.urls[0]; } catch (e) {}
+    }
+    return location.origin;
+  }
+  return { joinBase, COLORS, $, esc, store, sfx, vibrate, record, nameOf, colorOf, ranked, qrSvg, banner, watchConnection };
 })();
