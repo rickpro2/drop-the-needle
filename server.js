@@ -7,19 +7,36 @@ const express = require('express');
 const http = require('http');
 const path = require('path');
 const crypto = require('crypto');
+const os = require('os');
 const { Server } = require('socket.io');
 
-const PORT = process.env.PORT || 3000;
-const HOST_PASSWORD = process.env.HOST_PASSWORD || 'letmein';
-if (!process.env.HOST_PASSWORD) {
-  console.warn('[warn] HOST_PASSWORD is not set. The host dashboard password is "letmein". Set HOST_PASSWORD before going live.');
-}
+// The host dashboard works without a password on the PC running the game.
+// From any other device it needs HOST_PASSWORD, and without one it's refused.
+const HOST_PASSWORD = process.env.HOST_PASSWORD || '';
+let PORT = Number(process.env.PORT) || 3000;
+process.title = 'Drop the Needle';
+const isLoopback = a => /^(127\.|::1$|::ffff:127\.)/.test(String(a || ''));
 
 const app = express();
 app.disable('x-powered-by');
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
 app.get('/vendor/qrcode.js', (req, res) => res.sendFile(require.resolve('qrcode-generator/qrcode.js')));
 app.get('/healthz', (req, res) => res.send('ok'));
+
+// This computer's addresses on the local network, so phones on the same Wi-Fi can reach it
+// (used when the game runs on a home PC instead of an online server).
+function lanAddresses() {
+  const out = [];
+  for (const [name, list] of Object.entries(os.networkInterfaces())) {
+    if (/vethernet|wsl|virtualbox|vmware|docker|hyper-v|loopback|tailscale|zerotier|vpn|bluetooth/i.test(name)) continue;
+    for (const a of list || []) {
+      if ((a.family === 'IPv4' || a.family === 4) && !a.internal && !a.address.startsWith('169.254.')) out.push(a.address);
+    }
+  }
+  const rank = ip => ip.startsWith('192.168.') ? 0 : ip.startsWith('10.') ? 1 : /^172\.(1[6-9]|2\d|3[01])\./.test(ip) ? 2 : 3;
+  return out.sort((a, b) => rank(a) - rank(b));
+}
+app.get('/api/join', (req, res) => res.json({ urls: lanAddresses().map(ip => `http://${ip}:${PORT}`), local: isLoopback(req.socket.remoteAddress), remoteHost: !!HOST_PASSWORD }));
 
 const server = http.createServer(app);
 const io = new Server(server, { pingInterval: 10000, pingTimeout: 8000 });
@@ -187,7 +204,10 @@ io.on('connection', socket => {
 
   // --- host dashboard ---
   socket.on('host:create', ({ password, explicit, sources } = {}, ack) => {
-    if (!safeEqual(password || '', HOST_PASSWORD)) return reply(ack, { error: 'Wrong host password.' });
+    if (!isLoopback(socket.handshake.address)) {
+      if (!HOST_PASSWORD) return reply(ack, { error: 'Open the host dashboard on the PC that runs the game.' });
+      if (!safeEqual(password || '', HOST_PASSWORD)) return reply(ack, { error: 'Wrong host password.' });
+    }
     const g = createGame({ explicit, sources });
     socket.data = { role: 'host', code: g.code };
     socket.join([`h:${g.code}`, `g:${g.code}`]);
@@ -347,4 +367,45 @@ setInterval(() => {
   for (const [code, g] of games) if (g.touched < cutoff) { io.to(`g:${code}`).emit('closed'); games.delete(code); }
 }, 10 * 60 * 1000).unref();
 
-server.listen(PORT, () => console.log(`Drop the Needle is running on port ${PORT}`));
+// ---------- start up ----------
+// If something else already uses the port, try the next few.
+const firstPort = PORT;
+server.on('error', err => {
+  if (err.code === 'EADDRINUSE' && PORT < firstPort + 10) { PORT++; server.listen(PORT); return; }
+  fatal(err.code === 'EADDRINUSE' ? `Ports ${firstPort}-${PORT} are all in use. Close the other program, or Drop the Needle if it's already open, and try again.` : String(err && err.message || err));
+});
+server.on('listening', () => {
+  const host = `http://localhost:${PORT}/host`;
+  const lan = lanAddresses();
+  console.log('');
+  console.log('  ==========================================================');
+  console.log('    DROP THE NEEDLE is running');
+  console.log('  ==========================================================');
+  console.log('');
+  console.log('    Host dashboard (on this PC):   ' + host);
+  if (lan.length) {
+    console.log('    Players join on the Wi-Fi at:  http://' + lan[0] + ':' + PORT);
+    if (lan.length > 1) console.log('    Other addresses for this PC:   ' + lan.slice(1).map(ip => 'http://' + ip + ':' + PORT).join('   '));
+  } else {
+    console.log('    No Wi-Fi or network connection found. Phones need the same Wi-Fi as this PC.');
+  }
+  console.log('');
+  console.log('    Keep this window open while you play. Close it to stop the game.');
+  if (process.platform === 'win32') console.log('    If Windows asks about the firewall, tick "Private networks" and click Allow.');
+  console.log('');
+  // Open the dashboard by itself when started as the Windows program (or with OPEN_BROWSER=1).
+  if (process.pkg || process.env.OPEN_BROWSER === '1') openBrowser(host);
+});
+function openBrowser(url) {
+  const { exec } = require('child_process');
+  const cmd = process.platform === 'win32' ? `start "" "${url}"` : process.platform === 'darwin' ? `open "${url}"` : `xdg-open "${url}"`;
+  exec(cmd, () => {});
+}
+// When double-clicked, a crash would close the window before anyone could read why. Keep it open.
+function fatal(msg) {
+  console.error('\n  Drop the Needle stopped: ' + msg + '\n');
+  if (process.pkg) { console.error('  Press Enter to close this window.'); process.stdin.resume(); process.stdin.once('data', () => process.exit(1)); }
+  else process.exit(1);
+}
+process.on('uncaughtException', e => fatal(e && e.stack || String(e)));
+server.listen(PORT);

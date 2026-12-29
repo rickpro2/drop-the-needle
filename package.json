@@ -1,13 +1,11 @@
 {
   "name": "drop-the-needle",
   "version": "1.0.0",
-  "description": "Party song-guessing buzzer game: phones, a host dashboard and a big screen, all talking to one server.",
+  "description": "Party song-guessing buzzer game. Runs on one Windows PC; phones on the same Wi-Fi add songs and buzz in.",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
-  },
-  "engines": {
-    "node": ">=18"
+    "start": "node server.js",
+    "build:exe": "npx --yes @yao-pkg/pkg@6.27.0 . --output \"dist/Drop the Needle.exe\""
   },
   "license": "UNLICENSED",
   "private": true,
@@ -15,5 +13,19 @@
     "express": "^5.1.0",
     "qrcode-generator": "^1.4.4",
     "socket.io": "^4.8.1"
+  },
+  "bin": "server.js",
+  "pkg": {
+    "targets": [
+      "node22-win-x64"
+    ],
+    "assets": [
+      "public/**/*",
+      "node_modules/qrcode-generator/qrcode.js",
+      "node_modules/socket.io/client-dist/**/*"
+    ]
+  },
+  "engines": {
+    "node": ">=18"
   }
 }
