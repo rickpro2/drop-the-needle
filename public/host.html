@@ -72,8 +72,8 @@ tr.bz td{background:#ffe24a22}
 
 <form id="login" class="wrap card" autocomplete="off">
   <h1>Host dashboard</h1>
-  <p class="small">Open this on the computer that's hooked up to the speakers. It plays the songs, shows who buzzed and keeps score. Players join on their phones.</p>
-  <label>Host password<input type="password" id="pw" autocomplete="current-password"></label>
+  <p class="small">This is the computer hooked up to the speakers. It plays the songs, shows who buzzed and keeps score. Players join on their phones over the same Wi-Fi.</p>
+  <label id="pwRow" class="hide">Host password<input type="password" id="pw" autocomplete="current-password"></label>
   <fieldset class="opts">
     <legend>Game options <span class="small">(set before you get a code)</span></legend>
     <label class="switch"><input type="checkbox" id="optExplicit" role="switch"><span class="knob" aria-hidden="true"></span><span><b>Allow explicit songs</b><span class="small" id="exHint">Off: players can only find clean songs.</span></span></label>
@@ -134,7 +134,14 @@ tr.bz td{background:#ffe24a22}
 const { $, esc, store, sfx, nameOf, COLORS, watchConnection, banner } = DTN;
 const socket = io();
 watchConnection(socket);
-let st = null, auth = store.get('host', null);
+let st = null, auth = store.get('host', null), base = location.origin;
+DTN.joinBase().then(b => { base = b; $('#joinHost').textContent = base.replace(/^https?:\/\//, ''); });
+// On the PC running the game no password is needed; from another device the server asks for one.
+fetch('/api/join').then(r => r.json()).then(j => {
+  if (j.local) return;
+  if (j.remoteHost) $('#pwRow').classList.remove('hide');
+  else $('#lErr').textContent = 'Open the host dashboard on the PC that runs the game.';
+}).catch(() => $('#pwRow').classList.remove('hide'));
 
 { const o = store.get('hostOpts', {}); $('#optExplicit').checked = o.explicit === true; if (o.sources) $('#optSources').value = o.sources; }
 const exHint = () => { $('#exHint').textContent = $('#optExplicit').checked ? 'On: songs with explicit lyrics can be added.' : 'Off: players can only find clean songs.'; };
@@ -146,7 +153,7 @@ function signedIn(r) {
   $('#login').classList.add('hide'); $('#dash').classList.remove('hide');
   $('#code').textContent = r.code;
   $('#screenLink').href = '/screen?code=' + r.code;
-  $('#joinHost').textContent = location.host;
+  $('#joinHost').textContent = base.replace(/^https?:\/\//, '');
 }
 $('#login').addEventListener('submit', e => {
   e.preventDefault(); sfx.unlock(); unlockAudio();
@@ -171,7 +178,7 @@ socket.on('state', s => { const prev = st; st = s; syncAudio(prev); render(); })
 socket.on('closed', () => { store.set('host', null); audio.pause(); location.reload(); });
 
 $('#copyLink').onclick = async () => {
-  const url = location.origin + '/?code=' + (st ? st.code : '');
+  const url = base + '/?code=' + (st ? st.code : '');
   try { await navigator.clipboard.writeText(url); banner('Player link copied'); } catch (e) { banner(url); }
   setTimeout(() => banner(''), 2500);
 };
